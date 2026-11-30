@@ -29,6 +29,7 @@ export function QrCodeGenerator() {
   const [caption, setCaption] = useState("");
   const [qrCodeUrl, setQrCodeUrl] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [previewError, setPreviewError] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const debouncedText = useDebounce(text, 500);
@@ -52,8 +53,9 @@ export function QrCodeGenerator() {
   const hasAccessibleContrast = contrastRatio >= 4.5;
 
   useEffect(() => {
-    if (debouncedText) {
+    if (debouncedText && hasAccessibleContrast) {
       setIsLoading(true);
+      setPreviewError(false);
       const params = new URLSearchParams({
         data: debouncedText,
         color: foregroundColor.slice(1),
@@ -65,7 +67,7 @@ export function QrCodeGenerator() {
       setQrCodeUrl("");
       setIsLoading(false);
     }
-  }, [debouncedText, foregroundColor, backgroundColor]);
+  }, [debouncedText, foregroundColor, backgroundColor, hasAccessibleContrast]);
 
   const handleDownload = async () => {
     if (!qrCodeUrl || !hasAccessibleContrast) return;
@@ -187,9 +189,12 @@ export function QrCodeGenerator() {
         </CardContent>
       </Card>
       <Card className="flex flex-col items-center justify-center p-6">
-        <div className="relative w-full max-w-[300px] aspect-square">
+        <div
+          className="relative flex w-full max-w-[300px] aspect-square items-center justify-center overflow-hidden rounded-lg"
+          style={{ backgroundColor }}
+        >
           {isLoading && <Skeleton className="absolute inset-0 rounded-lg" />}
-          {qrCodeUrl && (
+          {qrCodeUrl && hasAccessibleContrast && !previewError && (
             <Image
               src={qrCodeUrl}
               alt="Generated QR Code"
@@ -197,19 +202,34 @@ export function QrCodeGenerator() {
               height={300}
               className="rounded-lg w-full h-auto"
               onLoad={() => setIsLoading(false)}
-              onError={() => setIsLoading(false)}
+              onError={() => {
+                setIsLoading(false);
+                setPreviewError(true);
+              }}
             />
           )}
-          {qrCodeUrl && caption.trim() && (
-            <p
-              className="mt-2 truncate text-center text-sm font-semibold"
-              style={{ color: foregroundColor, backgroundColor }}
-              title={caption.trim()}
-            >
-              {caption.trim()}
+          {!isLoading && !hasAccessibleContrast && (
+            <p className="px-6 text-center text-sm" style={{ color: foregroundColor }}>
+              Increase the contrast between the QR and background colors to preview your code.
+            </p>
+          )}
+          {!isLoading && hasAccessibleContrast && (!qrCodeUrl || previewError) && (
+            <p className="px-6 text-center text-sm text-muted-foreground">
+              {previewError
+                ? "The QR code could not be generated. Please try again."
+                : "Enter text or a URL to generate a QR code."}
             </p>
           )}
         </div>
+        {caption.trim() && (
+          <p
+            className="mt-3 w-full max-w-[300px] break-words px-2 text-center text-sm font-semibold"
+            style={{ color: foregroundColor, backgroundColor }}
+            title={caption.trim()}
+          >
+            {caption.trim()}
+          </p>
+        )}
         <CardFooter className="mt-6">
           <div className="space-y-2 text-center">
             <Button
