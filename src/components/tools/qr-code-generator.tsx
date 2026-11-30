@@ -31,19 +31,18 @@ export function QrCodeGenerator() {
   useEffect(() => {
     if (debouncedText) {
       setIsLoading(true);
-      const url = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(
-        debouncedText
-      )}&format=png`;
+      const url = `/api/qr-code?data=${encodeURIComponent(debouncedText)}`;
       setQrCodeUrl(url);
     } else {
       setQrCodeUrl("");
+      setIsLoading(false);
     }
   }, [debouncedText]);
 
   const handleDownload = () => {
     if (!qrCodeUrl) return;
     const link = document.createElement("a");
-    link.href = qrCodeUrl;
+    link.href = `${qrCodeUrl}&download=1`;
     link.download = "qrcode.png";
     document.body.appendChild(link);
     link.click();
